@@ -1,8 +1,14 @@
 node_modules/
+.output/
+.nitro/
+.vinxi/
+.tanstack/
 dist/
-.wrangler/
-.dev.vars
 .env
 .env.*
+!.env.example
+.dev.vars
+src/routeTree.gen.ts
+.wrangler/
 *.log
 .DS_Store
