@@ -1,4 +1,3 @@
-import * as React from 'react'
 import {
   Outlet,
   createRootRoute,
@@ -8,7 +7,10 @@ import {
 import type { ReactNode } from 'react'
 
 import appCss from '@/styles/globals.css?url'
-import { hydrateStore } from '@/lib/store'
+import { AuthProvider, useAuth } from '@/components/auth-provider'
+import { LoginScreen } from '@/components/login-screen'
+import { OnboardingScreen } from '@/components/onboarding-screen'
+import { useActiveBackend } from '@/hooks/use-active-backend'
 import { Toaster } from '@/components/ui/sonner'
 
 export const Route = createRootRoute({
@@ -24,15 +26,34 @@ export const Route = createRootRoute({
 })
 
 function RootComponent() {
-  // Rehydrate the persisted store once on the client (SSR renders defaults).
-  React.useEffect(() => {
-    hydrateStore()
-  }, [])
   return (
     <RootDocument>
-      <Outlet />
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
     </RootDocument>
   )
+}
+
+// Ordered gate in front of every route:
+//   1. store not yet rehydrated / key being verified → blank splash (SSR-safe)
+//   2. no deployment registered → onboarding
+//   3. deployment but no verified service key → admin login
+//   4. signed in → the app
+function Gate() {
+  const backend = useActiveBackend()
+  const { status } = useAuth()
+
+  if (status === 'loading') {
+    return <div className="bg-muted min-h-svh" aria-busy="true" />
+  }
+  if (!backend) {
+    return <OnboardingScreen />
+  }
+  if (status === 'signed-out') {
+    return <LoginScreen />
+  }
+  return <Outlet />
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
